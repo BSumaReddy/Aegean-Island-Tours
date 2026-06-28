@@ -1,0 +1,31 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Generated output files (created at runtime — do not submit)
+output.txt
+aegean_tours.log
+
+# Package build artifacts
+*.egg-info/
+dist/
+build/
+
+# Test cache
+.pytest_cache/
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+Requremnt.py
+CODE_EXPLANATION.md
+INTERVIEW_QA.md

@@ -1,0 +1,7 @@
+7
+5
+0 by-sea, 1 by-sea, 2 by-sea
+3 airborne
+4 by-sea, 5 by-sea
+3 by-sea, 4 by-sea, 6 by-sea
+6 airborne
