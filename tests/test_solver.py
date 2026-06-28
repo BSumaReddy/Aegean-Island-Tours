@@ -1,5 +1,13 @@
 """
 Tests for aegean_tours.solver
+==============================
+
+Covers:
+  • Spec example
+  • Zero airborne (all-by-sea starts suffice)
+  • Forced airborne (direct & cascading propagation)
+  • NO ITINERARY (contradictions and cascade failures)
+  • Edge cases (H=0, H=1, large H, deduplication, result type)
 """
 
 import pytest
@@ -64,6 +72,24 @@ class TestZeroAirborne:
         result = solve(H, customers)
         assert result is not None
         assert sum(result) == 0   # hop 1 or 2 already satisfies them
+
+    def test_single_customer_many_bysea_prefs(self):
+        H = 5
+        customers = [_c(airborne=0, by_sea=(1, 2, 3, 4))]
+        result = solve(H, customers)
+        assert result is not None
+        assert sum(result) == 0
+
+    def test_many_customers_all_bysea(self):
+        H = 3
+        customers = [
+            _c(by_sea=(0, 1)),
+            _c(by_sea=(1, 2)),
+            _c(by_sea=(0, 2)),
+        ]
+        result = solve(H, customers)
+        assert result is not None
+        assert result == [False, False, False]
 
 
 # ---------------------------------------------------------------------------
@@ -132,6 +158,38 @@ class TestForcedAirborne:
         assert result[1] is True
         assert sum(result) == 2
 
+    def test_force_first_hop(self):
+        H = 5
+        customers = [_c(airborne=0)]
+        result = solve(H, customers)
+        assert result is not None
+        assert result[0] is True
+        assert sum(result) == 1
+
+    def test_force_last_hop(self):
+        H = 5
+        customers = [_c(airborne=4)]
+        result = solve(H, customers)
+        assert result is not None
+        assert result[4] is True
+        assert sum(result) == 1
+
+    def test_duplicate_airborne_request_idempotent(self):
+        """Two customers both wanting the same hop airborne → only 1 airborne."""
+        H = 3
+        customers = [_c(airborne=1), _c(airborne=1)]
+        result = solve(H, customers)
+        assert result is not None
+        assert result[1] is True
+        assert sum(result) == 1
+
+    def test_result_length_equals_h(self):
+        H = 7
+        customers = [_c(airborne=3)]
+        result = solve(H, customers)
+        assert result is not None
+        assert len(result) == H
+
 
 # ---------------------------------------------------------------------------
 # NO ITINERARY cases
@@ -177,6 +235,24 @@ class TestNoItinerary:
         broken = Customer(airborne_hop=None, by_sea_hops=[])
         assert solve(1, [broken]) is None
 
+    def test_single_customer_empty_prefs_returns_none(self):
+        c = Customer(airborne_hop=None, by_sea_hops=[])
+        assert solve(5, [c]) is None
+
+    def test_complex_three_way_cascade_contradiction(self):
+        """
+        Three separate customers force three hops; a fourth customer
+        only had those three hops as by-sea with no fallback.
+        """
+        H = 4
+        customers = [
+            _c(airborne=0),
+            _c(airborne=1),
+            _c(airborne=2),
+            _c(by_sea=(0, 1, 2)),   # all exhausted, no airborne pref
+        ]
+        assert solve(H, customers) is None
+
 
 # ---------------------------------------------------------------------------
 # Edge cases
@@ -208,4 +284,35 @@ class TestEdgeCases:
             assert result[i] is True
         for i in range(n, H):
             assert result[i] is False
+
+    def test_h_zero_no_customers(self):
+        result = solve(0, [])
+        assert result == []
+
+    def test_no_customers_all_false(self):
+        result = solve(10, [])
+        assert result == [False] * 10
+        assert sum(result) == 0
+
+    def test_result_is_list(self):
+        result = solve(3, [])
+        assert isinstance(result, list)
+
+    def test_result_contains_booleans(self):
+        result = solve(3, [_c(airborne=1)])
+        assert result is not None
+        assert all(isinstance(v, bool) for v in result)
+
+    def test_many_customers_sharing_one_bysea_hop(self):
+        """All 20 customers share the same by-sea hop — no airborne needed."""
+        H = 3
+        customers = [_c(by_sea=(1,)) for _ in range(20)]
+        result = solve(H, customers)
+        assert result is not None
+        assert sum(result) == 0
+
+    def test_single_customer_h_equals_one_airborne(self):
+        result = solve(1, [_c(airborne=0)])
+        assert result is not None
+        assert result == [True]
 

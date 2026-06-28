@@ -25,5 +25,8 @@ build/
 .idea/
 .vscode/
 *.iml
+CODE_EXPLANATION.md
+INTERVIEW_QA.md
+
 
 
